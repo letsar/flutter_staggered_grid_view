@@ -1,3 +1,9 @@
+## 0.8.0
+### Changed
+* The library imports `package:flutter/widgets.dart` instead of `package:flutter/material.dart`, ahead of the move of Material out of the Flutter SDK. The example depends on `material_ui` (thanks to curiosissimoz for https://github.com/letsar/flutter_staggered_grid_view/pull/380).
+### Fixed
+* `A RenderViewport exceeded its maximum number of layout cycles` (and a `Null check operator` error when scrolling in release mode) when a `SliverMasonryGrid` is first laid out at a restored scroll offset after a sliver with a fractional extent. It was fixed by the new layout of 0.8.0-dev.1; this release adds a regression test (https://github.com/letsar/flutter_staggered_grid_view/issues/381, thanks to mahmoudhatems for https://github.com/letsar/flutter_staggered_grid_view/pull/382).
+
 ## 0.8.0-dev.3
 ### Added
 * `alternateDirections` on `SliverStairedGridDelegate` to place all the tracks in the same direction (a 'Z' sequence) instead of going back and forth (https://github.com/letsar/flutter_staggered_grid_view/issues/261, thanks to whynot-dev for https://github.com/letsar/flutter_staggered_grid_view/pull/357).
