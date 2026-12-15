@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_staggered_grid_view/src/foundation/constants.dart';
 import 'package:flutter_staggered_grid_view/src/layouts/sliver_patterned_grid_delegate.dart';
 
