@@ -137,4 +137,40 @@ void main() {
     expect(controller.offset, 5000);
     expect(find.text('0'), findsNothing);
   });
+
+  // https://github.com/letsar/flutter_staggered_grid_view/issues/381
+  testWidgets('a restored offset after a fractional leading sliver settles',
+      (WidgetTester tester) async {
+    final controller = ScrollController(
+      initialScrollOffset: 7447.226310376524,
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CustomScrollView(
+          controller: controller,
+          slivers: [
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 8.186373626373626),
+            ),
+            SliverMasonryGrid.count(
+              crossAxisCount: 2,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childCount: 400,
+              itemBuilder: (context, index) =>
+                  SizedBox(height: 120.0 + (index % 3) * 40),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(controller.position.hasContentDimensions, isTrue);
+
+    // Without content dimensions, scrolling throws a null check error.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
 }
