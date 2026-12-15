@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_staggered_grid_view/src/rendering/sliver_simple_grid_delegate.dart';
 import 'package:flutter_staggered_grid_view/src/widgets/sliver_aligned_grid.dart';
 
@@ -26,7 +26,7 @@ import 'package:flutter_staggered_grid_view/src/widgets/sliver_aligned_grid.dart
 ///
 /// If [AlignedGridView] is no longer sufficient, for example because the scroll
 /// view is to have both a grid and a list, or because the grid is to be
-/// combined with a [SliverAppBar], etc, it is straight-forward to port code
+/// combined with a `SliverAppBar`, etc, it is straight-forward to port code
 /// from using [AlignedGridView] to using [CustomScrollView] directly.
 ///
 /// The [key], [scrollDirection], [reverse], [controller], [primary], [physics],
@@ -46,7 +46,7 @@ import 'package:flutter_staggered_grid_view/src/widgets/sliver_aligned_grid.dart
 /// the [SliverGrid] instead be a child of the [SliverPadding].
 ///
 /// Once code has been ported to use [CustomScrollView], other slivers, such as
-/// [SliverList] or [SliverAppBar], can be put in the [CustomScrollView.slivers]
+/// [SliverList] or `SliverAppBar`, can be put in the [CustomScrollView.slivers]
 /// list.
 ///
 /// By default, [AlignedGridView] will automatically pad the limits of the
