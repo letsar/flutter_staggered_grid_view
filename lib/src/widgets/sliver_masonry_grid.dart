@@ -35,12 +35,15 @@ class SliverMasonryGrid extends SliverMultiBoxAdaptorWidget {
   /// Uses a [SliverSimpleGridDelegateWithFixedCrossAxisCount] as the
   /// [gridDelegate] and a [SliverChildBuilderDelegate] as the [delegate].
   ///
+  /// {@macro fsgv.masonry.findChildIndexCallback}
+  ///
   /// The [crossAxisCount] argument must be greater than zero, and the
   /// [mainAxisSpacing] and [crossAxisSpacing] arguments must not be negative.
   SliverMasonryGrid.count({
     Key? key,
     required int crossAxisCount,
     required NullableIndexedWidgetBuilder itemBuilder,
+    ChildIndexGetter? findChildIndexCallback,
     int? childCount,
     double mainAxisSpacing = 0,
     double crossAxisSpacing = 0,
@@ -50,6 +53,7 @@ class SliverMasonryGrid extends SliverMultiBoxAdaptorWidget {
           key: key,
           delegate: SliverChildBuilderDelegate(
             itemBuilder,
+            findChildIndexCallback: findChildIndexCallback,
             childCount: childCount,
           ),
           gridDelegate: SliverSimpleGridDelegateWithFixedCrossAxisCount(
@@ -67,12 +71,15 @@ class SliverMasonryGrid extends SliverMultiBoxAdaptorWidget {
   /// Uses a [SliverSimpleGridDelegateWithMaxCrossAxisExtent] as the
   /// [gridDelegate] and a [SliverChildBuilderDelegate] as the [delegate].
   ///
+  /// {@macro fsgv.masonry.findChildIndexCallback}
+  ///
   /// The [maxCrossAxisExtent] argument must be greater than zero, and the
   /// [mainAxisSpacing] and [crossAxisSpacing] arguments must not be negative.
   SliverMasonryGrid.extent({
     Key? key,
     required double maxCrossAxisExtent,
     required NullableIndexedWidgetBuilder itemBuilder,
+    ChildIndexGetter? findChildIndexCallback,
     int? childCount,
     double mainAxisSpacing = 0,
     double crossAxisSpacing = 0,
@@ -82,6 +89,7 @@ class SliverMasonryGrid extends SliverMultiBoxAdaptorWidget {
           key: key,
           delegate: SliverChildBuilderDelegate(
             itemBuilder,
+            findChildIndexCallback: findChildIndexCallback,
             childCount: childCount,
           ),
           gridDelegate: SliverSimpleGridDelegateWithMaxCrossAxisExtent(

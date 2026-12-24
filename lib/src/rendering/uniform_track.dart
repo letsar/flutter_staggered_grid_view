@@ -109,7 +109,7 @@ class RenderUniformTrack extends RenderBox
       child = childAfter(child);
     }
 
-    return size = constraints.constrain(
+    return constraints.constrain(
       _isHorizontal
           ? Size(mainAxisExtent, maxChildCrossAxisExtent)
           : Size(maxChildCrossAxisExtent, mainAxisExtent),

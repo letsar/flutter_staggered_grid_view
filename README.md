@@ -101,6 +101,26 @@ MasonryGridView.count(
 )
 ```
 
+### Items which move
+
+When an item is inserted or moved, provide a `findChildIndexCallback` so that the other ones keep their state.
+
+```dart
+MasonryGridView.count(
+  crossAxisCount: 2,
+  itemCount: photos.length,
+  findChildIndexCallback: (key) {
+    final id = (key as ValueKey<String>).value;
+    final index = photos.indexWhere((photo) => photo.id == id);
+    return index < 0 ? null : index;
+  },
+  itemBuilder: (context, index) => PhotoCard(
+    key: ValueKey(photos[index].id),
+    photo: photos[index],
+  ),
+)
+```
+
 ### With other slivers
 
 ```dart

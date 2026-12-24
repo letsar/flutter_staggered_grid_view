@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_staggered_grid_view/src/rendering/sliver_simple_grid_delegate.dart';
 import 'package:flutter_staggered_grid_view/src/widgets/uniform_track.dart';
@@ -91,8 +92,8 @@ class SliverAlignedGrid extends StatelessWidget {
   /// Should return null if asked to build a widget with a greater index than
   /// exists.
   ///
-  /// The delegate wraps the children returned by this builder in
-  /// [RepaintBoundary] widgets.
+  /// The rows of children returned by this builder are wrapped in
+  /// [RepaintBoundary] widgets if [addRepaintBoundaries] is true.
   final NullableIndexedWidgetBuilder itemBuilder;
 
   /// The total number of children this delegate can provide.
@@ -101,7 +102,7 @@ class SliverAlignedGrid extends StatelessWidget {
   /// [itemBuilder] returns null.
   final int? itemCount;
 
-  /// Whether to wrap each child in an [AutomaticKeepAlive].
+  /// Whether to wrap each row of children in an [AutomaticKeepAlive].
   ///
   /// Typically, children in lazy list are wrapped in [AutomaticKeepAlive]
   /// widgets so that children can use [KeepAliveNotification]s to preserve
@@ -115,7 +116,7 @@ class SliverAlignedGrid extends StatelessWidget {
   /// Defaults to true.
   final bool addAutomaticKeepAlives;
 
-  /// Whether to wrap each child in a [RepaintBoundary].
+  /// Whether to wrap each row of children in a [RepaintBoundary].
   ///
   /// Typically, children in a scrolling container are wrapped in repaint
   /// boundaries so that they do not need to be repainted as the list scrolls.
@@ -136,6 +137,7 @@ class SliverAlignedGrid extends StatelessWidget {
     Widget? list;
     int? listCrossAxisCount;
     AxisDirection? listCrossAxisDirection;
+    AxisDirection? listMainAxisDirection;
 
     return SliverLayoutBuilder(
       builder: (context, constraints) {
@@ -143,26 +145,38 @@ class SliverAlignedGrid extends StatelessWidget {
           constraints,
           crossAxisSpacing,
         );
+        // The direction in which the rows are placed, which is reversed when the
+        // sliver is before the center of the viewport.
+        final mainAxisDirection = applyGrowthDirectionToAxisDirection(
+          constraints.axisDirection,
+          constraints.growthDirection,
+        );
         final previousList = list;
         if (previousList != null &&
             listCrossAxisCount == crossAxisCount &&
-            listCrossAxisDirection == constraints.crossAxisDirection) {
+            listCrossAxisDirection == constraints.crossAxisDirection &&
+            listMainAxisDirection == mainAxisDirection) {
           return previousList;
         }
         listCrossAxisCount = crossAxisCount;
         listCrossAxisDirection = constraints.crossAxisDirection;
+        listMainAxisDirection = mainAxisDirection;
 
         final listItemCount = localItemCount == null
             ? null
-            : ((localItemCount + crossAxisCount - 1) ~/ crossAxisCount) * 2 - 1;
+            : (localItemCount + crossAxisCount - 1) ~/ crossAxisCount;
+        // The spacing is a part of the row which follows it, so that there is
+        // none after the last row, even when the number of items is unknown.
+        final spacing = switch (mainAxisDirection) {
+          AxisDirection.down => EdgeInsets.only(top: mainAxisSpacing),
+          AxisDirection.up => EdgeInsets.only(bottom: mainAxisSpacing),
+          AxisDirection.right => EdgeInsets.only(left: mainAxisSpacing),
+          AxisDirection.left => EdgeInsets.only(right: mainAxisSpacing),
+        };
         return list = SliverList(
           delegate: SliverChildBuilderDelegate(
             (context, index) {
-              if (index.isOdd) {
-                return _Gap(mainAxisExtent: mainAxisSpacing);
-              }
-
-              final startIndex = (index ~/ 2) * crossAxisCount;
+              final startIndex = index * crossAxisCount;
               final children = [
                 for (int i = 0; i < crossAxisCount; i++)
                   _buildItem(context, startIndex + i, itemCount),
@@ -172,14 +186,21 @@ class SliverAlignedGrid extends StatelessWidget {
                 return null;
               }
 
-              return UniformTrack(
-                direction: constraints.crossAxisDirection,
-                division: crossAxisCount,
-                spacing: crossAxisSpacing,
-                children: [...children],
+              return Padding(
+                padding: index == 0 ? EdgeInsets.zero : spacing,
+                child: UniformTrack(
+                  direction: constraints.crossAxisDirection,
+                  division: crossAxisCount,
+                  spacing: crossAxisSpacing,
+                  children: [...children],
+                ),
               );
             },
             childCount: listItemCount,
+            addAutomaticKeepAlives: addAutomaticKeepAlives,
+            addRepaintBoundaries: addRepaintBoundaries,
+            // The indexes are those of the items, not those of the rows.
+            addSemanticIndexes: false,
           ),
         );
       },
@@ -191,23 +212,18 @@ class SliverAlignedGrid extends StatelessWidget {
       return null;
     }
 
-    return itemBuilder(context, index);
-  }
-}
+    final child = itemBuilder(context, index);
+    if (child == null) {
+      return null;
+    }
 
-class _Gap extends StatelessWidget {
-  const _Gap({
-    Key? key,
-    required this.mainAxisExtent,
-  }) : super(key: key);
-
-  final double mainAxisExtent;
-
-  @override
-  Widget build(BuildContext context) {
-    final axis = axisDirectionToAxis(Scrollable.of(context).axisDirection);
-    return axis == Axis.vertical
-        ? SizedBox(height: mainAxisExtent)
-        : SizedBox(width: mainAxisExtent);
+    final key = child.key;
+    return IndexedSemantics(
+      // The state of an item with a key follows it in its row. The key is
+      // wrapped because a GlobalKey can't be used twice.
+      key: key == null ? null : ValueKey<Key>(key),
+      index: index,
+      child: child,
+    );
   }
 }

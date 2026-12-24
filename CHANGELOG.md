@@ -1,3 +1,17 @@
+## 0.9.0
+### Added
+* `findChildIndexCallback` on the `count`, `extent` and `builder` constructors of `MasonryGridView` and `SliverMasonryGrid`, to keep the state of the items with a key when their index changes, like `ListView.builder`.
+### Changed
+* `AlignedGridView` and `SliverAlignedGrid` build one child per row, which includes the spacing before it, instead of separate children for the rows and the spacings.
+### Fixed
+* `StaggeredGrid` reports its real intrinsic size along its main axis instead of 0, so that it's no longer collapsed in an `IntrinsicHeight` or an `IntrinsicWidth`.
+* Error when computing the dry layout of a `StaggeredGrid` with tiles fitting their content, and of the rows of an `AlignedGridView`.
+* Computing the dry layout of a `StaggeredGrid` no longer moves its tiles.
+* `addAutomaticKeepAlives` and `addRepaintBoundaries` were ignored by `AlignedGridView` and `SliverAlignedGrid`.
+* The semantic indexes of `AlignedGridView` and `SliverAlignedGrid` are those of the items, instead of those of the rows and the spacings.
+* Extra spacing after the last row of an `AlignedGridView` without `itemCount`.
+* `SliverAlignedGrid` no longer needs a `Scrollable` ancestor.
+
 ## 0.8.0
 ### Changed
 * The library imports `package:flutter/widgets.dart` instead of `package:flutter/material.dart`, ahead of the move of Material out of the Flutter SDK. The example depends on `material_ui` (thanks to curiosissimoz for https://github.com/letsar/flutter_staggered_grid_view/pull/380).

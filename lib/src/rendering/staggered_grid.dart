@@ -261,24 +261,71 @@ class RenderStaggeredGrid extends RenderBox
   }
 
   @override
-  double computeMinIntrinsicWidth(double height) =>
-      _computeIntrinsicWidth(height);
+  double computeMinIntrinsicWidth(double height) {
+    return _computeIntrinsicMainAxisExtent(
+      Axis.horizontal,
+      height,
+      (child, extent) => child.getMinIntrinsicWidth(extent),
+    );
+  }
 
   @override
-  double computeMaxIntrinsicWidth(double height) =>
-      _computeIntrinsicWidth(height);
-
-  double _computeIntrinsicWidth(double height) => 0;
+  double computeMaxIntrinsicWidth(double height) {
+    return _computeIntrinsicMainAxisExtent(
+      Axis.horizontal,
+      height,
+      (child, extent) => child.getMaxIntrinsicWidth(extent),
+    );
+  }
 
   @override
-  double computeMinIntrinsicHeight(double width) =>
-      _computeIntrinsicHeight(width);
+  double computeMinIntrinsicHeight(double width) {
+    return _computeIntrinsicMainAxisExtent(
+      Axis.vertical,
+      width,
+      (child, extent) => child.getMinIntrinsicHeight(extent),
+    );
+  }
 
   @override
-  double computeMaxIntrinsicHeight(double width) =>
-      _computeIntrinsicHeight(width);
+  double computeMaxIntrinsicHeight(double width) {
+    return _computeIntrinsicMainAxisExtent(
+      Axis.vertical,
+      width,
+      (child, extent) => child.getMaxIntrinsicHeight(extent),
+    );
+  }
 
-  double _computeIntrinsicHeight(double width) => 0;
+  /// Returns the extent of the grid along [axis] when it has the given
+  /// [crossAxisExtent].
+  ///
+  /// Returns 0 along the cross axis, since the grid takes the extent it's
+  /// given, and when the [crossAxisExtent] is unknown.
+  double _computeIntrinsicMainAxisExtent(
+    Axis axis,
+    double crossAxisExtent,
+    double Function(RenderBox child, double crossAxisExtent) getChildExtent,
+  ) {
+    if (axis != mainAxis || !crossAxisExtent.isFinite) {
+      return 0;
+    }
+    final isVertical = mainAxis == Axis.vertical;
+    final size = _computeSize(
+      constraints: isVertical
+          ? BoxConstraints(maxWidth: crossAxisExtent)
+          : BoxConstraints(maxHeight: crossAxisExtent),
+      layoutFittingChild: (child, constraints) => isVertical
+          ? Size(
+              constraints.maxWidth,
+              getChildExtent(child, constraints.maxWidth),
+            )
+          : Size(
+              getChildExtent(child, constraints.maxHeight),
+              constraints.maxHeight,
+            ),
+    );
+    return isVertical ? size.height : size.width;
+  }
 
   @override
   double? computeDistanceToActualBaseline(TextBaseline baseline) {
@@ -291,14 +338,25 @@ class RenderStaggeredGrid extends RenderBox
   Size computeDryLayout(BoxConstraints constraints) {
     final size = _computeSize(
       constraints: constraints,
-      layoutChild: _dryLayoutChild,
+      layoutFittingChild: (child, constraints) =>
+          child.getDryLayout(constraints),
     );
     return constraints.constrain(size);
   }
 
+  /// Computes the size of the grid.
+  ///
+  /// The [layoutFittingChild] callback returns the size of a child fitting its
+  /// content.
+  ///
+  /// The children with a known extent are only laid out, and all of them are
+  /// only positioned, when [layoutSizedChild] is not null.
   Size _computeSize({
     required BoxConstraints constraints,
-    required _ChildLayouter layoutChild,
+    required Size Function(RenderBox child, BoxConstraints constraints)
+        layoutFittingChild,
+    void Function(RenderBox child, BoxConstraints constraints)?
+        layoutSizedChild,
   }) {
     final crossAxisExtent = mainAxis == Axis.vertical
         ? constraints.maxWidth
@@ -338,8 +396,7 @@ class RenderStaggeredGrid extends RenderBox
         final childConstraints = mainAxis == Axis.vertical
             ? BoxConstraints.tightFor(width: crossAxisExtent)
             : BoxConstraints.tightFor(height: crossAxisExtent);
-        layoutChild(child, childConstraints, parentUsesSize: true);
-        final childSize = child.size;
+        final childSize = layoutFittingChild(child, childConstraints);
         mainAxisExtent =
             mainAxis == Axis.vertical ? childSize.height : childSize.width;
       } else {
@@ -352,12 +409,8 @@ class RenderStaggeredGrid extends RenderBox
             ? Size(crossAxisExtent, mainAxisExtent)
             : Size(mainAxisExtent, crossAxisExtent);
         final childConstraints = BoxConstraints.tight(childSize);
-        layoutChild(child, childConstraints);
+        layoutSizedChild?.call(child, childConstraints);
       }
-
-      // We set the real mainAxisExtent in case we need it if the axis direction
-      // is reversed.
-      childParentData._realMainAxisExtent = mainAxisExtent;
 
       final origin = switch (placement) {
         StaggeredGridPlacement.dense =>
@@ -377,7 +430,12 @@ class RenderStaggeredGrid extends RenderBox
           ? Offset(crossAxisOffset, mainAxisOffset)
           : Offset(mainAxisOffset, crossAxisOffset);
 
-      childParentData.offset = offset;
+      if (layoutSizedChild != null) {
+        childParentData.offset = offset;
+        // We set the real mainAxisExtent in case we need it if the axis
+        // direction is reversed.
+        childParentData._realMainAxisExtent = mainAxisExtent;
+      }
 
       // Don't forget to update the offsets.
       final nextTileOffset = mainAxisOffset + mainAxisExtent + mainAxisSpacing;
@@ -390,6 +448,13 @@ class RenderStaggeredGrid extends RenderBox
 
     final mainAxisExtent =
         math.max(0.0, offsets.reduce(math.max) - mainAxisSpacing);
+    final size = mainAxis == Axis.vertical
+        ? Size(crossAxisExtent, mainAxisExtent)
+        : Size(mainAxisExtent, crossAxisExtent);
+    if (layoutSizedChild == null) {
+      return size;
+    }
+
     if (axisDirectionIsReversed(axisDirection)) {
       // If the axis direction is reversed, we need to reverse the main axis
       // offsets.
@@ -431,9 +496,6 @@ class RenderStaggeredGrid extends RenderBox
       }
     }
 
-    final size = mainAxis == Axis.vertical
-        ? Size(crossAxisExtent, mainAxisExtent)
-        : Size(mainAxisExtent, crossAxisExtent);
     return size;
   }
 
@@ -441,7 +503,8 @@ class RenderStaggeredGrid extends RenderBox
   void performLayout() {
     final requestedSize = _computeSize(
       constraints: constraints,
-      layoutChild: _layoutChild,
+      layoutFittingChild: ChildLayoutHelper.layoutChild,
+      layoutSizedChild: (child, constraints) => child.layout(constraints),
     );
     size = constraints.constrain(requestedSize);
     _hasVisualOverflow = size != requestedSize;
@@ -538,28 +601,6 @@ _TileOrigin _findNextCandidate(
 
   // Only possible with tiles without extent: the tile starts a new track.
   return best ?? _TileOrigin(0, offsets.reduce(math.max));
-}
-
-typedef _ChildLayouter = void Function(
-  RenderBox child,
-  BoxConstraints constraints, {
-  bool parentUsesSize,
-});
-
-void _dryLayoutChild(
-  RenderBox child,
-  BoxConstraints constraints, {
-  bool parentUsesSize = false,
-}) {
-  child.getDryLayout(constraints);
-}
-
-void _layoutChild(
-  RenderBox child,
-  BoxConstraints constraints, {
-  bool parentUsesSize = false,
-}) {
-  child.layout(constraints, parentUsesSize: parentUsesSize);
 }
 
 bool _lessOrNearEqual(double a, double b) {
