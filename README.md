@@ -1,60 +1,177 @@
-[![Pub][pub_badge]][pub] [![BuyMeACoffee][buy_me_a_coffee_badge]][buy_me_a_coffee]
-
-
 # flutter_staggered_grid_view
-Provides a collection of Flutter grids layouts.
 
-## Getting started
+![Masonry, quilted and staired grids scrolling side by side][banner]
 
-In the `pubspec.yaml` of your flutter project, add the following dependency:
+[![Pub version](https://img.shields.io/pub/v/flutter_staggered_grid_view?color=2A9D8F)][pub] [![Likes](https://img.shields.io/pub/likes/flutter_staggered_grid_view?color=2A9D8F)][pub] [![Downloads](https://img.shields.io/pub/dm/flutter_staggered_grid_view?color=2A9D8F)][pub] [![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-E76F51)][sponsor]
 
-```yaml
-dependencies:
-  ...
-  flutter_staggered_grid_view: <latest_version>
+**Six grid layouts for Flutter**, from Pinterest-like masonry to magazine-style patterns.
+
+## Pick your layout
+
+| [Masonry](#masonry) | [Quilted](#quilted) | [Aligned](#aligned) |
+| :---: | :---: | :---: |
+| ![Masonry][masonry_preview] | ![Quilted][quilted_preview] | ![Aligned][aligned_preview] |
+| Items of different heights, packed in columns. *Photos, notes, products.* | A repeated pattern of big and small tiles. *Galleries, highlights.* | Rows as high as their tallest item. *Cards with text.* |
+| **[Staggered](#staggered)** | **[Woven](#woven)** | **[Staired](#staired)** |
+| ![Staggered][staggered_preview] | ![Woven][woven_preview] | ![Staired][staired_preview] |
+| You choose the size of each tile. *Dashboards.* | Alternating ratios, for a regular rhythm. *Product lists.* | Tiles shifted like stairs. *Editorial pages.* |
+
+All of them but `StaggeredGrid` build their items lazily, and have a sliver version:
+
+| Layout | Widget | Sliver |
+| --- | --- | --- |
+| Masonry | `MasonryGridView` | `SliverMasonryGrid` |
+| Aligned | `AlignedGridView` | `SliverAlignedGrid` |
+| Quilted | `GridView` + `SliverQuiltedGridDelegate` | `SliverGrid` + same delegate |
+| Woven | `GridView` + `SliverWovenGridDelegate` | `SliverGrid` + same delegate |
+| Staired | `GridView` + `SliverStairedGridDelegate` | `SliverGrid` + same delegate |
+| Staggered | `StaggeredGrid` | none |
+
+## Installation
+
+```shell
+flutter pub add flutter_staggered_grid_view
 ```
 
-In your library add the following import:
+## Quick start
 
 ```dart
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+MasonryGridView.count(
+  crossAxisCount: 2,
+  mainAxisSpacing: 8,
+  crossAxisSpacing: 8,
+  itemCount: photos.length,
+  itemBuilder: (context, index) => Image.network(photos[index].url),
+)
 ```
 
-For help getting started with Flutter, view the online [documentation][flutter_documentation].
+In the examples below, `Tile` stands for your own widget. The [example app][example] shows each layout in action.
 
-## Layouts
+## Masonry
 
-This package contains various grid layouts. In the following section, you'll discover each one of them.
-The explanation of the layout will always considered a top-to-bottom and left-to-right directions to simplify the description. However it is possible to change these directions in the code. 
+<img src="https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/assets/example_masonry.png" width="260" alt="Masonry example" />
 
-In the examples below, `Tile` is not part of the package: it's a simple widget of the [example app](example/lib/common.dart), which you can replace with your own widgets. The example app shows each layout in action.
+Each item has its natural height, and goes to the column that is the least filled.
 
-### **Staggered**
-![Staggered Grid Layout][staggered_preview]
+```dart
+MasonryGridView.count(
+  crossAxisCount: 4,
+  mainAxisSpacing: 4,
+  crossAxisSpacing: 4,
+  itemBuilder: (context, index) => Tile(
+    index: index,
+    extent: (index % 5 + 1) * 100,
+  ),
+)
+```
 
-This layout is intended for a small number of items. 
-I didn't find, for the moment, a performant algorithm which would work in a `Sliver` context, that's why this is not a GridView and therefore there are no `SliverStaggeredGrid`.
+### Faster, when you know the size of the items
 
-#### **Grid properties**
-- Evenly divided in *n* columns
-- Small number of items
-- Not scrollable
+The position of an item depends on all the previous ones, so by default the grid builds each of them once. If you already know their size, for example from an API, provide a `mainAxisExtentBuilder`. Jumping far or changing the number of columns then only builds the visible items, and the scroll extent is exact from the start.
 
-#### **Tile properties**
-- Must occupy 1 to *n* columns
-- Its main axis extent can be:
-  - a number of cells, which can be fractional, with `StaggeredGridTile.count`;
-  - a fixed extent, with `StaggeredGridTile.extent`;
-  - the extent of its content, with `StaggeredGridTile.fit`.
+```dart
+MasonryGridView.count(
+  crossAxisCount: 3,
+  itemCount: photos.length,
+  // crossAxisExtent is the width of a column.
+  mainAxisExtentBuilder: (index, crossAxisExtent) =>
+      crossAxisExtent / photos[index].aspectRatio,
+  itemBuilder: (context, index) => Image.network(photos[index].url),
+)
+```
 
-#### **Placement algorithm**
-- Top-most and then left-most (`StaggeredGridPlacement.dense`, the default): a tile can fill a hole left before a previous tile, so the tiles may not appear in their order.
-- With `placement: StaggeredGridPlacement.sparse`, each tile is placed after the previous one, in the reading order: the tiles appear in their order, and the holes are left empty.
+Each item is forced to have the returned extent. Without an `itemCount`, return `null` after the last item.
 
-#### **Example**
-Below you'll find the code to create this grid layout:
+### Full-width items
 
-![Staggered example][staggered_example]
+Use `isFullSpan` for a banner or a section header. It starts below all the columns, which are aligned again after it, so some space can be left empty above it.
+
+```dart
+MasonryGridView.count(
+  crossAxisCount: 2,
+  mainAxisSpacing: 4,
+  crossAxisSpacing: 4,
+  itemCount: 100,
+  // A banner every 10 items.
+  isFullSpan: (index) => index % 10 == 9,
+  itemBuilder: (context, index) => Tile(
+    index: index,
+    extent: index % 10 == 9 ? 80 : (index % 5 + 1) * 100,
+  ),
+)
+```
+
+### With other slivers
+
+```dart
+CustomScrollView(
+  slivers: [
+    const SliverAppBar(title: Text('Masonry')),
+    SliverMasonryGrid.count(
+      crossAxisCount: 4,
+      mainAxisSpacing: 4,
+      crossAxisSpacing: 4,
+      childCount: 100,
+      itemBuilder: (context, index) => Tile(
+        index: index,
+        extent: (index % 5 + 1) * 100,
+      ),
+    ),
+  ],
+)
+```
+
+## Quilted
+
+<img src="https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/assets/example_quilted.png" width="260" alt="Quilted example" />
+
+You describe a pattern of tiles, in number of rows and columns, and it is repeated. The cells are square. It is a delegate for the `GridView` and `SliverGrid` of Flutter.
+
+```dart
+GridView.custom(
+  gridDelegate: SliverQuiltedGridDelegate(
+    crossAxisCount: 4,
+    mainAxisSpacing: 4,
+    crossAxisSpacing: 4,
+    repeatPattern: QuiltedGridRepeatPattern.inverted,
+    pattern: const [
+      QuiltedGridTile(2, 2),
+      QuiltedGridTile(1, 1),
+      QuiltedGridTile(1, 1),
+      QuiltedGridTile(1, 2),
+    ],
+  ),
+  childrenDelegate: SliverChildBuilderDelegate(
+    (context, index) => Tile(index: index),
+  ),
+)
+```
+
+## Aligned
+
+<img src="https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/assets/example_aligned.png" width="260" alt="Aligned example" />
+
+All the items of a row have the height of the tallest one, like in a CSS grid.
+
+```dart
+AlignedGridView.count(
+  crossAxisCount: 4,
+  mainAxisSpacing: 4,
+  crossAxisSpacing: 4,
+  itemBuilder: (context, index) => Tile(
+    index: index,
+    extent: (index % 7 + 1) * 30,
+  ),
+)
+```
+
+In a `CustomScrollView`, use `SliverAlignedGrid.count` with the same parameters.
+
+## Staggered
+
+<img src="https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/assets/example_staggered.png" width="260" alt="Staggered example" />
+
+You choose how many cells each tile takes. All the tiles are built at once and the grid does not scroll by itself, so keep it for a small number of items.
 
 ```dart
 StaggeredGrid.count(
@@ -88,186 +205,22 @@ StaggeredGrid.count(
       child: Tile(index: 4),
     ),
   ],
-);
+)
 ```
 
-The cells are square. For tiles with another aspect ratio, use `StaggeredGridTile.fit` with an `AspectRatio`:
+| Constructor | Height of the tile |
+| --- | --- |
+| `StaggeredGridTile.count` | A number of cells, which can be fractional. The cells are square. |
+| `StaggeredGridTile.extent` | A fixed number of pixels. |
+| `StaggeredGridTile.fit` | The height of its content. Use it with an `AspectRatio` for other ratios. |
 
-```dart
-StaggeredGridTile.fit(
-  crossAxisCellCount: 1,
-  child: AspectRatio(
-    aspectRatio: 9 / 16,
-    child: Tile(index: 5),
-  ),
-),
-```
+By default, a tile can fill a hole left before a previous one. To keep the tiles in reading order, set `placement: StaggeredGridPlacement.sparse`.
 
-### **Masonry**
-![Masonry Grid Layout][masonry_preview]
+## Woven
 
-This layout facilitates the browsing of uncropped peer content. Container heights are sized based on the widget size.
+<img src="https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/assets/example_woven.png" width="260" alt="Woven example" />
 
-This is a complete separate grid and not a `SliverGridDelegate` for performance reasons. The `SliverGrid` is great but it needs to have a layout which does not depends on the size of its children. Otherwise we have to compute the size to all children before the end of the cache, which is really not performant for a masonry layout.
-
-#### **Grid properties**
-- Evenly divided in *n* columns
-
-#### **Tile properties**
-- Must occupy 1 column only
-
-#### **Placement algorithm**
-- Top-most and then left-most
-
-#### **Example**
-Below you'll find the code to create this grid layout:
-
-![Masonry example][masonry_example]
-
-```dart
-MasonryGridView.count(
-  crossAxisCount: 4,
-  mainAxisSpacing: 4,
-  crossAxisSpacing: 4,
-  itemBuilder: (context, index) {
-    return Tile(
-      index: index,
-      extent: (index % 5 + 1) * 100,
-    );
-  },
-);
-```
-
-#### **Known extents**
-The position of a child depends on the size of all the children before it, so by default the grid has to build every child once to place it. If you already know the size of the children (for example the aspect ratio of images returned by an API), provide a `mainAxisExtentBuilder`. The children are then placed without being built: jumping far in the grid or changing the number of columns only builds the visible children, and the scroll extent is exact from the start.
-
-```dart
-MasonryGridView.count(
-  crossAxisCount: 3,
-  itemCount: photos.length,
-  // crossAxisExtent is the width of a column.
-  mainAxisExtentBuilder: (index, crossAxisExtent) =>
-      crossAxisExtent / photos[index].aspectRatio,
-  itemBuilder: (context, index) => Image.network(photos[index].url),
-);
-```
-
-Each child is forced to have the returned extent. Return `null` if the index is greater than the index of the last child. When `itemCount` is provided, it prevails: the builder is not called for indexes after it.
-
-#### **Full span children**
-A child can span the whole cross axis, for example a banner or a section header, with `isFullSpan`. It starts below all the columns, and the columns are aligned after it.
-
-```dart
-MasonryGridView.count(
-  crossAxisCount: 2,
-  mainAxisSpacing: 4,
-  crossAxisSpacing: 4,
-  itemCount: 100,
-  // A banner every 10 children.
-  isFullSpan: (index) => index % 10 == 9,
-  itemBuilder: (context, index) {
-    return Tile(
-      index: index,
-      extent: index % 10 == 9 ? 80 : (index % 5 + 1) * 100,
-    );
-  },
-);
-```
-
-Since a full span child starts after the longest column, some space can be left empty at the end of the shorter ones.
-
-#### **Sliver**
-To combine a masonry grid with other slivers (an app bar, a header, another grid...) in a `CustomScrollView`, use `SliverMasonryGrid`:
-
-```dart
-CustomScrollView(
-  slivers: [
-    const SliverAppBar(title: Text('Masonry')),
-    SliverMasonryGrid.count(
-      crossAxisCount: 4,
-      mainAxisSpacing: 4,
-      crossAxisSpacing: 4,
-      childCount: 100,
-      itemBuilder: (context, index) {
-        return Tile(
-          index: index,
-          extent: (index % 5 + 1) * 100,
-        );
-      },
-    ),
-  ],
-);
-```
-
-### **Quilted**
-![Quilted Grid Layout][quilted_preview]
-
-This layout emphasizes certain items over others in a collection. It creates hierarchy using varied container sizes and ratios.
-
-**This is a specific delegate for the built-in `GridView` (or `SliverGrid`) widget. That's why the example below will create such a layout with a `GridView`.**
-
-#### **Grid properties**
-- Evenly divided in *n* columns
-- The height of each row is equal to the width of each column
-- A pattern defines the size of the tiles and different mode of repetition are possible
-
-#### **Tile properties**
-- Must occupy 1 to *n* columns
-- Must occupy 1 or more entire rows
-
-#### **Placement algorithm**
-- Top-most and then left-most
-
-#### **Example**
-Below you'll find the code to create this grid layout:
-
-![Quilted example][quilted_example]
-
-```dart
-GridView.custom(
-  gridDelegate: SliverQuiltedGridDelegate(
-    crossAxisCount: 4,
-    mainAxisSpacing: 4,
-    crossAxisSpacing: 4,
-    repeatPattern: QuiltedGridRepeatPattern.inverted,
-    pattern: [
-      QuiltedGridTile(2, 2),
-      QuiltedGridTile(1, 1),
-      QuiltedGridTile(1, 1),
-      QuiltedGridTile(1, 2),
-    ],
-  ),
-  childrenDelegate: SliverChildBuilderDelegate(
-    (context, index) => Tile(index: index),
-  ),
-);
-```
-
-### **Woven**
-![Woven Grid Layout][woven_preview]
-
-This layout facilitates the browsing of peer content. The items are displayed in containers of varying ratios to create a rhythmic layout.
-
-**This is a specific delegate for the built-in `GridView` (or `SliverGrid`) widget. That's why the example below will create such a layout with a `GridView`.**
-
-#### **Grid properties**
-- Evenly divided in *n* columns
-- The height the rows is the maximum height of the tiles
-- A pattern defines the size of the tiles
-- The size of the tiles follows the pattern in a 'z' sequence.
-
-#### **Tile properties**
-- The height is defined by an `aspectRatio` (width/height)
-- The width is defined by a `crossAxisRatio` (width/column's width) between 0 (exclusive) and 1 (inclusive)
-- Each tile can define how it is aligned within the available space
-
-#### **Placement algorithm**
-- Top-most and then left-most
-
-#### **Example**
-Below you'll find the code to create this grid layout:
-
-![Woven example][woven_example]
+Each tile of the pattern has an aspect ratio, and can be narrower than its column with `crossAxisRatio`. The rows are as high as their tallest tile.
 
 ```dart
 GridView.custom(
@@ -275,7 +228,7 @@ GridView.custom(
     crossAxisCount: 2,
     mainAxisSpacing: 8,
     crossAxisSpacing: 8,
-    pattern: [
+    pattern: const [
       WovenGridTile(1),
       WovenGridTile(
         5 / 7,
@@ -287,33 +240,14 @@ GridView.custom(
   childrenDelegate: SliverChildBuilderDelegate(
     (context, index) => Tile(index: index),
   ),
-);
+)
 ```
 
-### **Staired**
-![Staired Grid Layout][staired_preview]
+## Staired
 
-This layout uses alternating container sizes and ratios to create a rhythmic effect. It's another kind of woven grid layout.
+<img src="https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/assets/example_staired.png" width="260" alt="Staired example" />
 
-**This is a specific delegate for the built-in `GridView` (or `SliverGrid`) widget. That's why the example below will create such a layout with a `GridView`.**
-
-#### **Grid properties**
-- A pattern defines the size of the tiles
-- Each tile is shifted from the previous one by a margin in both axis
-- The tracks of the pattern go back and forth, like stairs ('S' sequence), unless `alternateDirections` is false ('Z' sequence)
-
-#### **Tile properties**
-- The height is defined by an `aspectRatio` (width/height)
-- The width is defined by a `crossAxisRatio` (width/available horizontal space) between 0 (exclusive) and 1 (inclusive)
-
-#### **Placement algorithm**
-- In an 'S' sequence by default: from left to right, then from right to left, and so on
-- In a 'Z' sequence with `alternateDirections: false`: all the tracks from left to right
-
-#### **Example**
-Below you'll find the code to create this grid layout:
-
-![Staired example][staired_example]
+Each tile has a share of the available width and an aspect ratio, and is shifted from the previous one. The rows go back and forth, unless you set `alternateDirections: false`.
 
 ```dart
 GridView.custom(
@@ -321,7 +255,7 @@ GridView.custom(
     crossAxisSpacing: 48,
     mainAxisSpacing: 24,
     startCrossAxisDirectionReversed: true,
-    pattern: [
+    pattern: const [
       StairedGridTile(0.5, 1),
       StairedGridTile(0.5, 3 / 4),
       StairedGridTile(1.0, 10 / 4),
@@ -330,110 +264,38 @@ GridView.custom(
   childrenDelegate: SliverChildBuilderDelegate(
     (context, index) => Tile(index: index),
   ),
-);
+)
 ```
 
-### **Aligned**
-![Aligned Grid Layout][aligned_preview]
+See the [API reference][api] for all the parameters.
 
-This layout is also called CSS Grid. This is a common grid layout on the web, where each item within a track has the maximum cross axis extent of its siblings.
+## Support this package
 
-#### **Grid properties**
-- Evenly divided in *n* columns
-- The rows can have differents heights
+I'm [Romain](https://github.com/letsar), and I maintain this package in my free time. If it saves time for you or your company, you can [sponsor me on GitHub][sponsor] or [buy me a coffee][coffee]. It gives me more time to answer issues, review pull requests and keep up with new Flutter versions.
 
-#### **Tile properties**
-- Must occupy 1 column only
-- Each tile has the same height as the tallest one of the row.
+Thank you to [Tommy](https://github.com/Tom3652), the first sponsor of this package, who made its big rewrite and performance work possible.
 
-#### **Placement algorithm**
-- Top-most and then left-most
+[<img src="https://avatars.githubusercontent.com/u/32631467?v=4" width="64" alt="Tom3652" />](https://github.com/Tom3652)
 
-#### **Example**
-Below you'll find the code to create this grid layout:
+You may also like my other packages: [flutter_slidable](https://pub.dev/packages/flutter_slidable) (swipe actions for list items), [flutter_sticky_header](https://pub.dev/packages/flutter_sticky_header) (sticky headers for slivers), [gap](https://pub.dev/packages/gap) (space between widgets), [overflow_view](https://pub.dev/packages/overflow_view) (show what fits, count the rest).
 
-![Aligned example][aligned_example]
+## Contributing
 
-```dart
-AlignedGridView.count(
-  crossAxisCount: 4,
-  mainAxisSpacing: 4,
-  crossAxisSpacing: 4,
-  itemBuilder: (context, index) {
-    return Tile(
-      index: index,
-      extent: (index % 7 + 1) * 30,
-    );
-  },
-);
-```
-
-#### **Sliver**
-To combine an aligned grid with other slivers in a `CustomScrollView`, use `SliverAlignedGrid`:
-
-```dart
-CustomScrollView(
-  slivers: [
-    const SliverAppBar(title: Text('Aligned')),
-    SliverAlignedGrid.count(
-      crossAxisCount: 4,
-      mainAxisSpacing: 4,
-      crossAxisSpacing: 4,
-      itemCount: 100,
-      itemBuilder: (context, index) {
-        return Tile(
-          index: index,
-          extent: (index % 7 + 1) * 30,
-        );
-      },
-    ),
-  ],
-);
-```
-
-## Sponsoring
-
-I'm working on my packages on my free-time, but I don't have as much time as I would. If this package or any other package I created is helping you, please consider to sponsor me so that I can take time to read the issues, fix bugs, merge pull requests and add features to these packages.
-
-## Sponsors
-
-I want to thank [Tommy][first_sponsor] for sponsoring this package. Thanks to him, I took the time to investigate in the previous performance issues and refactor this library to make it how is it today.
-
-<table>
-  <tr>
-    <td align="center"><a href="https://github.com/Tom3652"><img src="https://avatars.githubusercontent.com/u/32631467?v=4" width="100px;" alt=""/><br /><sub><b>Tom3652</b></sub></a><br /></td>
-  </tr>
-</table>
-
-## Contributions
-
-Feel free to contribute to this project.
-
-If you find a bug or want a feature, but don't know how to fix/implement it, please fill an [issue][issue].  
-If you fixed a bug or implemented a feature, please send a [pull request][pr].
+Found a bug or missing a feature? [Open an issue][issues]. [Pull requests][pulls] are welcome too. The [changelog][changelog] lists what is new in each version.
 
 <!-- Links -->
-[github_action_badge]: https://github.com/letsar/flutter_staggered_grid_view/workflows/Build/badge.svg
-[github_action]: https://github.com/letsar/flutter_staggered_grid_view/actions
-[pub_badge]: https://img.shields.io/pub/v/flutter_staggered_grid_view.svg
-[pub]: https://pub.dartlang.org/packages/flutter_staggered_grid_view
-[codecov]: https://codecov.io/gh/letsar/flutter_staggered_grid_view
-[codecov_badge]: https://codecov.io/gh/letsar/flutter_staggered_grid_view/branch/main/graph/badge.svg
-[buy_me_a_coffee]: https://www.buymeacoffee.com/romainrastel
-[buy_me_a_coffee_badge]: https://img.buymeacoffee.com/button-api/?text=Donate&emoji=&slug=romainrastel&button_colour=29b6f6&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=FFDD00
-[issue]: https://github.com/letsar/flutter_staggered_grid_view/issues
-[pr]: https://github.com/letsar/flutter_staggered_grid_view/pulls
-[flutter_documentation]: https://docs.flutter.dev/
-[first_sponsor]: https://github.com/Tom3652
+[banner]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/assets/banner.gif
+[pub]: https://pub.dev/packages/flutter_staggered_grid_view
+[api]: https://pub.dev/documentation/flutter_staggered_grid_view/latest/
+[example]: https://github.com/letsar/flutter_staggered_grid_view/tree/master/example
+[changelog]: https://github.com/letsar/flutter_staggered_grid_view/blob/master/CHANGELOG.md
+[issues]: https://github.com/letsar/flutter_staggered_grid_view/issues
+[pulls]: https://github.com/letsar/flutter_staggered_grid_view/pulls
+[sponsor]: https://github.com/sponsors/letsar
+[coffee]: https://www.buymeacoffee.com/romainrastel
 [staggered_preview]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/staggered.png
 [masonry_preview]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/masonry.png
 [quilted_preview]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/quilted.png
 [woven_preview]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/woven.png
 [staired_preview]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/staired.png
 [aligned_preview]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/aligned.png
-[staggered_example]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/staggered_example.png
-[masonry_example]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/masonry_example.png
-[quilted_example]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/quilted_example.png
-[woven_example]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/woven_example.png
-[staired_example]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/staired_example.png
-[aligned_example]: https://raw.githubusercontent.com/letsar/flutter_staggered_grid_view/master/docs/images/aligned_example.png
