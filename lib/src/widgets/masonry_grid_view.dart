@@ -142,6 +142,13 @@ class MasonryGridView extends BoxScrollView {
   /// zero and less than `itemCount`. It can return null to indicate that there
   /// are no more children, like in [ListView.builder].
   ///
+  /// {@template fsgv.masonry.findChildIndexCallback}
+  /// The `findChildIndexCallback` argument corresponds to the
+  /// [SliverChildBuilderDelegate.findChildIndexCallback] property. Provide it to
+  /// keep the state of the items with a key when their index changes, for
+  /// example when an item is inserted before them.
+  /// {@endtemplate}
+  ///
   /// The `addAutomaticKeepAlives` argument corresponds to the
   /// [SliverChildBuilderDelegate.addAutomaticKeepAlives] property. The
   /// `addRepaintBoundaries` argument corresponds to the
@@ -158,6 +165,7 @@ class MasonryGridView extends BoxScrollView {
     EdgeInsetsGeometry? padding,
     required this.gridDelegate,
     required NullableIndexedWidgetBuilder itemBuilder,
+    ChildIndexGetter? findChildIndexCallback,
     int? itemCount,
     this.mainAxisSpacing = 0.0,
     this.crossAxisSpacing = 0.0,
@@ -175,6 +183,7 @@ class MasonryGridView extends BoxScrollView {
     Clip clipBehavior = Clip.hardEdge,
   })  : childrenDelegate = SliverChildBuilderDelegate(
           itemBuilder,
+          findChildIndexCallback: findChildIndexCallback,
           childCount: itemCount,
           addAutomaticKeepAlives: addAutomaticKeepAlives,
           addRepaintBoundaries: addRepaintBoundaries,
@@ -253,6 +262,8 @@ class MasonryGridView extends BoxScrollView {
   /// Uses a [SliverSimpleGridDelegateWithFixedCrossAxisCount] as the
   /// [gridDelegate].
   ///
+  /// {@macro fsgv.masonry.findChildIndexCallback}
+  ///
   /// The `addAutomaticKeepAlives` argument corresponds to the
   /// [SliverChildListDelegate.addAutomaticKeepAlives] property. The
   /// `addRepaintBoundaries` argument corresponds to the
@@ -277,6 +288,7 @@ class MasonryGridView extends BoxScrollView {
     this.mainAxisExtentBuilder,
     this.isFullSpan,
     required NullableIndexedWidgetBuilder itemBuilder,
+    ChildIndexGetter? findChildIndexCallback,
     int? itemCount,
     bool addAutomaticKeepAlives = true,
     bool addRepaintBoundaries = true,
@@ -293,6 +305,7 @@ class MasonryGridView extends BoxScrollView {
         ),
         childrenDelegate = SliverChildBuilderDelegate(
           itemBuilder,
+          findChildIndexCallback: findChildIndexCallback,
           childCount: itemCount,
           addAutomaticKeepAlives: addAutomaticKeepAlives,
           addRepaintBoundaries: addRepaintBoundaries,
@@ -323,6 +336,8 @@ class MasonryGridView extends BoxScrollView {
   /// Uses a [SliverSimpleGridDelegateWithMaxCrossAxisExtent] as the
   /// [gridDelegate].
   ///
+  /// {@macro fsgv.masonry.findChildIndexCallback}
+  ///
   /// The `addAutomaticKeepAlives` argument corresponds to the
   /// [SliverChildListDelegate.addAutomaticKeepAlives] property. The
   /// `addRepaintBoundaries` argument corresponds to the
@@ -347,6 +362,7 @@ class MasonryGridView extends BoxScrollView {
     this.mainAxisExtentBuilder,
     this.isFullSpan,
     required NullableIndexedWidgetBuilder itemBuilder,
+    ChildIndexGetter? findChildIndexCallback,
     int? itemCount,
     bool addAutomaticKeepAlives = true,
     bool addRepaintBoundaries = true,
@@ -363,6 +379,7 @@ class MasonryGridView extends BoxScrollView {
         ),
         childrenDelegate = SliverChildBuilderDelegate(
           itemBuilder,
+          findChildIndexCallback: findChildIndexCallback,
           childCount: itemCount,
           addAutomaticKeepAlives: addAutomaticKeepAlives,
           addRepaintBoundaries: addRepaintBoundaries,

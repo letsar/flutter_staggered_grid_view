@@ -239,8 +239,8 @@ class AlignedGridView extends BoxScrollView {
   /// Should return null if asked to build a widget with a greater index than
   /// exists.
   ///
-  /// The delegate wraps the children returned by this builder in
-  /// [RepaintBoundary] widgets.
+  /// The rows of children returned by this builder are wrapped in
+  /// [RepaintBoundary] widgets if [addRepaintBoundaries] is true.
   final NullableIndexedWidgetBuilder itemBuilder;
 
   /// The total number of children this delegate can provide.
@@ -249,7 +249,7 @@ class AlignedGridView extends BoxScrollView {
   /// [itemBuilder] returns null.
   final int? itemCount;
 
-  /// Whether to wrap each child in an [AutomaticKeepAlive].
+  /// Whether to wrap each row of children in an [AutomaticKeepAlive].
   ///
   /// Typically, children in lazy list are wrapped in [AutomaticKeepAlive]
   /// widgets so that children can use [KeepAliveNotification]s to preserve
@@ -263,7 +263,7 @@ class AlignedGridView extends BoxScrollView {
   /// Defaults to true.
   final bool addAutomaticKeepAlives;
 
-  /// Whether to wrap each child in a [RepaintBoundary].
+  /// Whether to wrap each row of children in a [RepaintBoundary].
   ///
   /// Typically, children in a scrolling container are wrapped in repaint
   /// boundaries so that they do not need to be repainted as the list scrolls.
