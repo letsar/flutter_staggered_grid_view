@@ -1,6 +1,6 @@
 ## 0.9.0
 ### Added
-* `findChildIndexCallback` on the `count`, `extent` and `builder` constructors of `MasonryGridView` and `SliverMasonryGrid`, to keep the state of the items with a key when their index changes, like `ListView.builder`.
+* `findChildIndexCallback` on the `builder`, `count` and `extent` constructors of `MasonryGridView`, and on the `count` and `extent` constructors of `SliverMasonryGrid`, to keep the state of the items with a key when their index changes, like `ListView.builder`.
 ### Changed
 * `AlignedGridView` and `SliverAlignedGrid` build one child per row, which includes the spacing before it, instead of separate children for the rows and the spacings.
 ### Fixed
