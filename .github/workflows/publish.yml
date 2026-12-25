@@ -1,0 +1,37 @@
+# Tests every pull request, and publishes to pub.dev every release.
+#
+# To publish a version, once its pubspec.yaml and CHANGELOG.md are on master:
+#   gh release create v1.2.3 --generate-notes
+# or create the release from the GitHub website, with a new tag.
+name: Test and publish
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+    # Also matches pre-releases, like v1.2.3-dev.1.
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter test
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    permissions:
+      id-token: write # Proves to pub.dev that it is this repository.
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
